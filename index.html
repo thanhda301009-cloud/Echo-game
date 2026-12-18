@@ -472,7 +472,7 @@ if(!playerId){
 }
 let playerName=(safeStorageGet("echoPlayerName","Người chơi")||"Người chơi").trim().slice(0,18)||"Người chơi";
 let leaderboard=loadLeaderboard();
- const SEED_LEADER=[{id:"seed_deptrai",name:"đẹp trai",best:1250}];
+ const SEED_LEADER=[{id:"seed_deptrai",name:"đẹp trai",best:10000}];
 for(const s of SEED_LEADER){
  if(!leaderboard.some(x=>x.id===s.id))leaderboard.push({...s});
 }

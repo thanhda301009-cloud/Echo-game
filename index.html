@@ -510,7 +510,7 @@ async function fetchLeaderboardCloud(){
   if(!data || typeof data!=="object")return [];
   if(DB_URL.startsWith("https://")){
  fetch(`${DB_URL}/leaderboard/seed_deptrai.json`).then(r=>r.json()).then(d=>{
-  if(!d)pushScoreCloud("seed_deptrai","đẹp trai",1250);
+  if(!d)pushScoreCloud("seed_deptrai","đẹp trai",10000);
  }).catch(()=>{});
 }
   return Object.values(data)

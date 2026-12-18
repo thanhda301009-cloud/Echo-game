@@ -472,6 +472,12 @@ if(!playerId){
 }
 let playerName=(safeStorageGet("echoPlayerName","Người chơi")||"Người chơi").trim().slice(0,18)||"Người chơi";
 let leaderboard=loadLeaderboard();
+ const SEED_LEADER=[{id:"seed_deptrai",name:"đẹp trai",best:1250}];
+for(const s of SEED_LEADER){
+ if(!leaderboard.some(x=>x.id===s.id))leaderboard.push({...s});
+}
+leaderboard.sort((a,b)=>(b.best||0)-(a.best||0));
+saveLeaderboard(leaderboard);
 
 async function pushScoreCloud(id,name,bestScore){
  if(!DB_URL.startsWith("https://"))return;
@@ -502,6 +508,11 @@ async function fetchLeaderboardCloud(){
   const data=await res.json();
   cloudStatus="Đã kết nối BXH chung";
   if(!data || typeof data!=="object")return [];
+  if(DB_URL.startsWith("https://")){
+ fetch(`${DB_URL}/leaderboard/seed_deptrai.json`).then(r=>r.json()).then(d=>{
+  if(!d)pushScoreCloud("seed_deptrai","đẹp trai",1250);
+ }).catch(()=>{});
+}
   return Object.values(data)
    .filter(x=>x && x.id && x.name)
    .map(x=>({id:String(x.id),name:String(x.name).slice(0,18),best:Math.max(0,Number(x.best)||0)}))

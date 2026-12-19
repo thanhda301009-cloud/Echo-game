@@ -98,7 +98,7 @@ canvas{
  display:block;width:100%;height:auto;
  background:#080e20;border:1px solid #27466a;
  border-radius:16px;
- box-shadow:0 0 40px #1274a522;
+ box-shadow:0 0 50px #1274a533,inset 0 0 60px #00000066;
  touch-action:none;
 }
 #overlay{
@@ -836,36 +836,60 @@ stars=Array.from({length:140},()=>({
  speed:rand(12,65),alpha:rand(.2,.8)
 }));
 
+let _bgCache={w:0,h:0,vig:null};
 function background(dt,overdrive){
  let g=ctx.createLinearGradient(0,0,0,H);
- g.addColorStop(0,overdrive?"#210f2d":"#0b1530");
- g.addColorStop(1,"#080b19");
+ g.addColorStop(0,overdrive?"#2a1038":"#0c1838");
+ g.addColorStop(.6,overdrive?"#170b24":"#09112a");
+ g.addColorStop(1,"#060914");
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
 
- for(let i=0;i<3;i++){
-  let x=150+i*300+Math.sin(elapsed*.25+i)*70;
-  let y=160+i*80;
-  let gr=ctx.createRadialGradient(x,y,0,x,y,190);
-  gr.addColorStop(0,overdrive?"#a8244e2e":"#244e7a22");
-  gr.addColorStop(1,"#0b143000");
+ ctx.save();
+ ctx.globalCompositeOperation="lighter";
+ for(let i=0;i<4;i++){
+  let x=W*(.12+i*.27)+Math.sin(elapsed*.22+i*1.7)*80;
+  let y=H*(.14+(i%2)*.2)+Math.cos(elapsed*.17+i)*30;
+  let r=210+i*25;
+  let gr=ctx.createRadialGradient(x,y,0,x,y,r);
+  let c1=overdrive
+   ?["rgba(190,40,90,.17)","rgba(120,30,110,.06)"]
+   :(i%2?["rgba(80,70,200,.14)","rgba(40,60,160,.05)"]:["rgba(30,140,200,.14)","rgba(30,90,170,.05)"]);
+  gr.addColorStop(0,c1[0]);
+  gr.addColorStop(.55,c1[1]);
+  gr.addColorStop(1,"rgba(0,0,0,0)");
   ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
  }
+ ctx.restore();
 
  let starMult=overdrive?1.75:1;
+ ctx.fillStyle=overdrive?"#ffd4e8":"#b6dfff";
  for(let s of stars){
   s.y+=s.speed*starMult*dt;
   if(s.y>H){s.y=0;s.x=rand(0,W)}
-  ctx.globalAlpha=s.alpha;
-  ctx.fillStyle=overdrive?"#ffd4e8":"#b6dfff";
-  ctx.fillRect(s.x,s.y,s.r,s.r);
+  let tw=.65+.35*Math.sin(elapsed*2.2+s.x*.13);
+  ctx.globalAlpha=s.alpha*tw;
+  let streak=s.speed>45?s.speed*.05*starMult:0;
+  ctx.fillRect(s.x,s.y,s.r,s.r+streak);
  }
  ctx.globalAlpha=1;
 
- ctx.strokeStyle=overdrive?"#b847701a":"#47709a12";
  ctx.lineWidth=1;
- for(let x=0;x<W;x+=45){
-  ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();
+ ctx.strokeStyle=overdrive?"rgba(184,71,112,.10)":"rgba(71,112,154,.08)";
+ ctx.beginPath();
+ for(let x=0;x<W;x+=45){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H);}
+ let off=(elapsed*26*starMult)%45;
+ for(let y=-45+off;y<H;y+=45){ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5);}
+ ctx.stroke();
+
+ if(_bgCache.w!==W||_bgCache.h!==H||!_bgCache.vig){
+  _bgCache.w=W;_bgCache.h=H;
+  let v=ctx.createRadialGradient(W/2,H*.5,Math.min(W,H)*.35,W/2,H*.5,Math.max(W,H)*.78);
+  v.addColorStop(0,"rgba(0,0,6,0)");
+  v.addColorStop(1,"rgba(0,0,6,.55)");
+  _bgCache.vig=v;
  }
+ ctx.fillStyle=_bgCache.vig;
+ ctx.fillRect(0,0,W,H);
 }
 
 function tryBlockWithShields(reasonText){
@@ -1435,6 +1459,22 @@ function drawPlayer(){
   ctx.scale(1.24,0.84);
  }
 
+ {
+  let fl=(dashTime>0?1.5:1)*(.8+.2*Math.sin(elapsed*40));
+  let fg=ctx.createLinearGradient(0,14,0,14+30*fl);
+  fg.addColorStop(0,"#ffffffdd");
+  fg.addColorStop(.25,sk.core+"cc");
+  fg.addColorStop(1,sk.glow+"00");
+  ctx.save();
+  ctx.shadowBlur=0;
+  ctx.fillStyle=fg;
+  ctx.beginPath();
+  ctx.moveTo(-6,14);
+  ctx.quadraticCurveTo(0,14+34*fl,6,14);
+  ctx.closePath();ctx.fill();
+  ctx.restore();
+ }
+
  ctx.fillStyle=sk.wing;
  ctx.beginPath();
  ctx.moveTo(-9,4);ctx.lineTo(-25,22);
@@ -1452,8 +1492,20 @@ function drawPlayer(){
  ctx.fillStyle=gr;
  ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);ctx.fill();
 
+ {
+  ctx.save();
+  ctx.shadowBlur=0;
+  let rg=ctx.createRadialGradient(0,0,8,0,0,17);
+  rg.addColorStop(0,"rgba(0,0,0,0)");
+  rg.addColorStop(1,"rgba(0,0,30,.35)");
+  ctx.fillStyle=rg;
+  ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+ }
  ctx.fillStyle="#ffffffcc";
- ctx.beginPath();ctx.arc(-4,-5,4.2,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(-4.5,-6,4.6,3,-.5,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#ffffff55";
+ ctx.beginPath();ctx.arc(5,5,2.2,0,Math.PI*2);ctx.fill();
 
  ctx.strokeStyle="#e9fbff";
  ctx.lineWidth=2;
@@ -1679,6 +1731,15 @@ function drawOrb(o){
  ctx.save();
  ctx.translate(o.x,o.y);
 
+ if(!(o.type==="seeker" && o.seekState==="harmless")){
+  let hr=o.r*2.7;
+  let hg=ctx.createRadialGradient(0,0,o.r*.3,0,0,hr);
+  hg.addColorStop(0,c+"50");
+  hg.addColorStop(1,c+"00");
+  ctx.fillStyle=hg;
+  ctx.beginPath();ctx.arc(0,0,hr,0,Math.PI*2);ctx.fill();
+ }
+
  if(o.type==="seeker"){
   let isHarmless=o.seekState==="harmless";
   let isCounting=o.seekState==="counting";
@@ -1706,7 +1767,7 @@ function drawOrb(o){
   ctx.moveTo(0,o.r+2);
   ctx.lineTo(-o.r,-o.r);
   ctx.lineTo(o.r,-o.r);
-  ctx.closePath();ctx.fill();
+  ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=1.3;ctx.stroke();
 
   ctx.fillStyle="#ffffff";
   ctx.globalAlpha=isHarmless?0.4:0.85;
@@ -1733,7 +1794,7 @@ function drawOrb(o){
   ctx.lineTo(o.r,o.r-2);
   ctx.lineTo(0,o.r-6);
   ctx.lineTo(-o.r,o.r-2);
-  ctx.closePath();ctx.fill();
+  ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=1.3;ctx.stroke();
  }else if(o.type==="sweep"){
   ctx.fillStyle=c;
   ctx.beginPath();
@@ -1743,17 +1804,17 @@ function drawOrb(o){
    if(k===0)ctx.moveTo(Math.cos(a)*rad,Math.sin(a)*rad);
    else ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad);
   }
-  ctx.closePath();ctx.fill();
+  ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=1.3;ctx.stroke();
  }else if(o.type==="companion"){
   ctx.fillStyle=c;
   ctx.beginPath();
   ctx.moveTo(0,-o.r);ctx.lineTo(o.r,0);ctx.lineTo(0,o.r);ctx.lineTo(-o.r,0);
-  ctx.closePath();ctx.fill();
+  ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=1.3;ctx.stroke();
  }else if(o.type==="gold"||o.type==="shield"||o.type==="slow"){
   ctx.fillStyle=c;
   ctx.beginPath();
   ctx.moveTo(0,-o.r);ctx.lineTo(o.r*.85,0);ctx.lineTo(0,o.r);ctx.lineTo(-o.r*.85,0);
-  ctx.closePath();ctx.fill();
+  ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=1.3;ctx.stroke();
  }else if(o.type==="heal"){
   ctx.fillStyle=c;
   ctx.fillRect(-3,-o.r+1,6,o.r*2-2);
@@ -1763,6 +1824,16 @@ function drawOrb(o){
   ctx.beginPath();
   ctx.arc(0,0,o.r,0,Math.PI*2);
   ctx.fill();
+  ctx.save();
+  ctx.rotate(-o.angle);
+  ctx.shadowBlur=0;
+  let sh=ctx.createRadialGradient(-o.r*.35,-o.r*.4,o.r*.08,0,0,o.r);
+  sh.addColorStop(0,"rgba(255,255,255,.65)");
+  sh.addColorStop(.5,"rgba(255,255,255,0)");
+  sh.addColorStop(1,"rgba(0,0,20,.38)");
+  ctx.fillStyle=sh;
+  ctx.beginPath();ctx.arc(0,0,o.r,0,Math.PI*2);ctx.fill();
+  ctx.restore();
  }
 
  ctx.fillStyle="#ffffff";
@@ -1783,18 +1854,24 @@ function burst(x,y,color,count=15){
 }
 
 function updateParticles(dt){
+ ctx.save();
+ ctx.globalCompositeOperation="lighter";
  for(let i=particles.length-1;i>=0;i--){
   let p=particles[i];
   p.x+=p.vx*dt;p.y+=p.vy*dt;
   p.vx*=.98;p.vy*=.98;p.life-=dt;
 
-  ctx.globalAlpha=clamp(p.life/p.max,0,1);
+  let a=clamp(p.life/p.max,0,1);
+  let sz=p.size*(.6+.4*a);
   ctx.fillStyle=p.color;
-  ctx.shadowBlur=10;ctx.shadowColor=p.color;
-  ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=a*.3;
+  ctx.beginPath();ctx.arc(p.x,p.y,sz*2.6,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=a;
+  ctx.beginPath();ctx.arc(p.x,p.y,sz,0,Math.PI*2);ctx.fill();
 
   if(p.life<=0)particles.splice(i,1);
  }
+ ctx.restore();
  ctx.globalAlpha=1;ctx.shadowBlur=0;
 }
 
@@ -2371,13 +2448,14 @@ function renderMainMenu(){
 function renderAdminPanel(){
  animateOverlay(`
   <h2>ADMIN CONSOLE</h2>
-  <p>Nhập mã truy cập để nhận <b style="color:#ffe07d">10000 Coin</b> mỗi lần nhập thành công.</p>
+  <p>Giải quiz để tìm code, nhập code để nhận <b style="color:#ffe07d">1500 Coin</b>. Mỗi code chỉ dùng được 1 lần, sau đó quiz mới và code mới sẽ được tạo.</p>
   <div class="admin-box">
    <input type="text" id="adminCodeInput" class="admin-input" placeholder="Nhập code..." autocomplete="off">
    <button id="adminSubmitBtn">XÁC NHẬN</button>
   </div>
   <div class="admin-msg" id="adminMsg" style="color:#9eb3d1">Coin hiện tại: ${coins}</div>
   <div class="btn-row">
+   <button class="secondary" id="adminQuizBtn">🧩 LÀM QUIZ TÌM CODE</button>
    <button class="secondary" id="backFromAdmin">QUAY LẠI MENU</button>
   </div>
  `);
@@ -2387,13 +2465,13 @@ function renderAdminPanel(){
 
  function tryRedeem(){
   let val=inp.value.trim();
-  if(val==="3010"){
-   coins+=10000;
+  if(adminQuizCheck(val)){
+   coins+=ADMIN_QUIZ_REWARD;
    saveProgress(false);
    updateUI();
    SFX.gold();
    msg.style.color="#66ffcf";
-   msg.textContent=`Thành công! +10000 Coin (Tổng: ${coins} Coin)`;
+   msg.textContent=`Thành công! +${ADMIN_QUIZ_REWARD} Coin (Tổng: ${coins} Coin). Quiz mới đã sẵn sàng!`;
    inp.value="";
   }else{
    SFX.hit();
@@ -2405,7 +2483,131 @@ function renderAdminPanel(){
  $("adminSubmitBtn").addEventListener("click",tryRedeem);
  inp.addEventListener("keydown",e=>{if(e.key==="Enter")tryRedeem();});
  $("backFromAdmin").addEventListener("click",()=>{SFX.click();renderMainMenu();});
+ $("adminQuizBtn").addEventListener("click",()=>{SFX.click();renderAdminQuiz(0);});
  setTimeout(()=>inp.focus(),60);
+}
+
+/* ===== QUIZ TÌM CODE ADMIN (code dùng 1 lần, quiz tự đổi mới) ===== */
+const ADMIN_QUIZ_REWARD=1500;
+const ADMIN_QUIZ_COUNT=5;
+const ADMIN_QUIZ_POOL=[
+ {q:"Màn Story nào có phần thưởng hoàn thành là 68 Coin?",a:"Màn 8",w:["Màn 7","Màn 9","Màn 6"]},
+ {q:"Đặc trưng Sóng Dọc thuộc về màn nào?",a:"Màn 9",w:["Màn 8","Màn 7","Màn 10"]},
+ {q:"Đặc trưng Đạn Đuổi thuộc về màn nào?",a:"Màn 7",w:["Màn 6","Màn 8","Màn 4"]},
+ {q:"Màn 6 kéo dài bao nhiêu giây?",a:"48 giây",w:["45 giây","50 giây","55 giây"]},
+ {q:"Màn 8 kéo dài bao nhiêu giây?",a:"55 giây",w:["50 giây","60 giây","48 giây"]},
+ {q:"Hoàn thành Màn 5 (Boss đơn) nhận bao nhiêu Coin?",a:"80 Coin",w:["85 Coin","68 Coin","150 Coin"]},
+ {q:"Hoàn thành Màn 10 (Song Boss) nhận bao nhiêu Coin?",a:"150 Coin",w:["120 Coin","85 Coin","100 Coin"]},
+ {q:"Endless: Phase 5 bắt đầu từ bao nhiêu điểm?",a:"1500 điểm",w:["1200 điểm","950 điểm","2200 điểm"]},
+ {q:"Endless: Phase 7 bắt đầu từ bao nhiêu điểm?",a:"3100 điểm",w:["2200 điểm","4200 điểm","3600 điểm"]},
+ {q:"Endless: Phase 10 bắt đầu từ bao nhiêu điểm?",a:"6800 điểm",w:["5400 điểm","7000 điểm","4200 điểm"]},
+ {q:"Skin Chúa Tể Hư Không có giá bao nhiêu Coin?",a:"1700 Coin",w:["1400 Coin","2000 Coin","780 Coin"]},
+ {q:"Skin Mythic đắt nhất trong shop là skin nào?",a:"Thần Lõi Thiên Hà",w:["Chúa Tể Hư Không","Lăng Kính Vô Cực","Thái Dương Hắc Ám"]},
+ {q:"Skin Cực Quang Bắc Cực thuộc độ hiếm nào?",a:"Legendary",w:["Epic","Mythic","Hiếm"]},
+ {q:"Skin Dạ Sắc Dâu thuộc độ hiếm nào?",a:"Hiếm",w:["Epic","Không phổ biến","Cơ bản"]},
+ {q:"Shop có bao nhiêu skin độ hiếm Mythic?",a:"3 skin",w:["2 skin","4 skin","5 skin"]},
+ {q:"Tổng cộng shop có bao nhiêu bảng màu nhân vật?",a:"24 bảng màu",w:["20 bảng màu","22 bảng màu","26 bảng màu"]},
+ {q:"Ngoài skin mặc định (0 Coin), skin nào rẻ nhất?",a:"Trắng Sứ (15 Coin)",w:["Xám Đá (18 Coin)","Đỏ Son (22 Coin)","Vàng Nắng (25 Coin)"]},
+ {q:"Tỷ lệ quy đổi điểm sang Coin là bao nhiêu?",a:"25 điểm = 1 Coin",w:["10 điểm = 1 Coin","20 điểm = 1 Coin","50 điểm = 1 Coin"]},
+ {q:"Khiên nhỏ tạo ra khi Dash tồn tại bao lâu?",a:"1.5 giây",w:["1 giây","2 giây","2.5 giây"]},
+ {q:"Hạt Đồng Hành tạo ra bao nhiêu bản sao và kéo dài bao lâu?",a:"2 bản sao · 10 giây",w:["3 bản sao · 10 giây","2 bản sao · 15 giây","2 bản sao · 6 giây"]},
+ {q:"Hạt Quét Sạch gây sát thương lớn lên đối tượng nào?",a:"Cả 2 Boss cùng lúc",w:["Boss gần nhất","Boss nhiều máu nhất","Chỉ Boss đang nổi giận"]},
+ {q:"Từ mức Combo nào, Hạt Xanh và Hạt Vàng bắt đầu bị hút về phía bạn?",a:"Combo 5",w:["Combo 3","Combo 8","Combo 10"]},
+ {q:"Hạt Hồi Mạng chỉ hồi mạng khi bạn đang có dưới mấy mạng?",a:"Dưới 3 mạng",w:["Dưới 2 mạng","Dưới 4 mạng","Dưới 5 mạng"]},
+ {q:"Khi dùng Hạt Tím, hạt điểm sẽ như thế nào?",a:"Vẫn rơi bình thường",w:["Rơi chậm 0.48×","Ngừng rơi 3 giây","Bay ngược lên"]}
+];
+
+function adminQuizNewCode(){
+ const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+ let out="";
+ for(let i=0;i<8;i++)out+=chars[Math.floor(Math.random()*chars.length)];
+ return out.slice(0,4)+"-"+out.slice(4);
+}
+function adminQuizPick(){
+ const idx=ADMIN_QUIZ_POOL.map((_,i)=>i);
+ for(let i=idx.length-1;i>0;i--){
+  const k=Math.floor(Math.random()*(i+1));
+  [idx[i],idx[k]]=[idx[k],idx[i]];
+ }
+ return idx.slice(0,ADMIN_QUIZ_COUNT);
+}
+function adminQuizFresh(){
+ return {qs:adminQuizPick(),passed:false,code:null};
+}
+function adminQuizLoad(){
+ try{
+  const st=JSON.parse(safeStorageGet("echoAdminQuiz","null"));
+  if(st && Array.isArray(st.qs) && st.qs.length===ADMIN_QUIZ_COUNT
+     && st.qs.every(n=>Number.isInteger(n)&&n>=0&&n<ADMIN_QUIZ_POOL.length)
+     && (!st.passed || typeof st.code==="string"))return st;
+ }catch(_){}
+ return adminQuizFresh();
+}
+let adminQuizState=adminQuizLoad();
+function adminQuizSave(){safeStorageSet("echoAdminQuiz",JSON.stringify(adminQuizState));}
+function adminQuizNorm(v){return String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
+
+function adminQuizCheck(val){
+ if(!adminQuizState.passed || !adminQuizState.code)return false;
+ if(adminQuizNorm(val)!==adminQuizNorm(adminQuizState.code))return false;
+ adminQuizState=adminQuizFresh();
+ adminQuizSave();
+ return true;
+}
+
+function renderAdminQuiz(step,note){
+ if(adminQuizState.passed){
+  animateOverlay(`
+   <h2>BẠN ĐÃ GIẢI ĐƯỢC QUIZ!</h2>
+   <p>Đây là code của bạn. Nhập vào ô Admin để nhận ${ADMIN_QUIZ_REWARD} Coin (chỉ dùng được 1 lần):</p>
+   <div style="font-size:28px;font-weight:800;letter-spacing:5px;color:#ffe07d;margin:6px 0 14px;user-select:all">${adminQuizState.code}</div>
+   <div class="btn-row">
+    <button id="quizGoCode">NHẬP CODE NGAY</button>
+   </div>
+  `);
+  $("quizGoCode").addEventListener("click",()=>{SFX.click();renderAdminPanel();});
+  return;
+ }
+ step=step||0;
+ if(step>=ADMIN_QUIZ_COUNT){
+  adminQuizState.passed=true;
+  adminQuizState.code=adminQuizNewCode();
+  adminQuizSave();
+  SFX.gold();
+  renderAdminQuiz(0);
+  return;
+ }
+ const item=ADMIN_QUIZ_POOL[adminQuizState.qs[step]];
+ const opts=[item.a,...item.w];
+ for(let i=opts.length-1;i>0;i--){
+  const k=Math.floor(Math.random()*(i+1));
+  [opts[i],opts[k]]=[opts[k],opts[i]];
+ }
+ animateOverlay(`
+  <h2>QUIZ TÌM CODE (${step+1}/${ADMIN_QUIZ_COUNT})</h2>
+  <p style="color:${note?"#ff6b8b":"#b1c5df"}">${note||"Trả lời đúng cả "+ADMIN_QUIZ_COUNT+" câu liên tiếp để nhận code. Sai một câu là đổi bộ câu hỏi mới."}</p>
+  <p style="font-size:15px;color:#eaf5ff;font-weight:700">${item.q}</p>
+  <div class="menu-grid">
+   ${opts.map((t,i)=>`<button class="menu-card" data-ans="${i}"><strong>${t}</strong></button>`).join("")}
+  </div>
+  <div class="btn-row">
+   <button class="secondary" id="quizBack">QUAY LẠI ADMIN</button>
+  </div>
+ `);
+ document.querySelectorAll("[data-ans]").forEach(b=>{
+  b.addEventListener("click",()=>{
+   if(opts[Number(b.dataset.ans)]===item.a){
+    SFX.click();
+    renderAdminQuiz(step+1);
+   }else{
+    SFX.hit();
+    adminQuizState=adminQuizFresh();
+    adminQuizSave();
+    renderAdminQuiz(0,"Sai rồi! Bộ câu hỏi đã được đổi, thử lại từ câu 1 nhé.");
+   }
+  });
+ });
+ $("quizBack").addEventListener("click",()=>{SFX.click();renderAdminPanel();});
 }
 
 function renderStorySelect(){

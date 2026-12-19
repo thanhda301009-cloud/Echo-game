@@ -1268,11 +1268,7 @@ function startBossDeath(b,isFinal){
 }
 
 function beginVictory(d){
- victory={t:0,after:0,flash:0,boomed:false,skip:false,od:d.enraged};
- for(const o of orbs){
-  burst(o.x,o.y,(TYPES[o.type]&&TYPES[o.type].color)||"#ffffff",4);
- }
- orbs=[];deathBeams=[];waves=[];beams=[];tempClones=[];
+ victory={t:0,after:0,flash:0,boomed:false,skip:false,od:d.enraged,clear:true};
  dashTime=0;
  keys.left=keys.right=false;
  $("menuBtn").style.display="none";
@@ -1351,6 +1347,13 @@ function updateDyingBosses(dt){
 
 function victoryFrame(dt){
  const v=victory;
+ if(v.clear){
+  v.clear=false;
+  for(const o of orbs){
+   if(o)burst(o.x,o.y,(TYPES[o.type]&&TYPES[o.type].color)||"#ffffff",4);
+  }
+  orbs=[];deathBeams=[];waves=[];beams=[];tempClones=[];
+ }
  v.t+=dt;
  const vs=dt*(v.t<.45?.22:(v.t<.9?.22+(v.t-.45)/.45*.78:1));
  elapsed+=vs;
@@ -2058,6 +2061,7 @@ function addCombo(){
 }
 
 function collect(o){
+ if(victory)return;
  let c=TYPES[o.type].color;
  let sk=getSkin();
  let isMythic=sk.rarity==="mythic";
